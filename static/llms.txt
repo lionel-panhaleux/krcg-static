@@ -71,6 +71,12 @@ in DOM, Canvas, WebGL, or offline scripts:
 - https://static.krcg.org/web/vtes-card-fonts.css — `@font-face` stylesheet for
   self-hosted SIL OFL 1.1 card fonts under `/web/fonts/` (`Philosopher` 700,
   `Poppins` 700/800/900, `Cabin` 400/500/600/700 + italic).
+- https://static.krcg.org/web/vtes-card.js — standalone ES module registering
+  the `<vtes-card>` Web Component (`@krcg/vtes-card`).
+- https://static.krcg.org/web/vtes-card.css — light-DOM `@font-face` loader and
+  `--vtes-font-*` variables required alongside `vtes-card.js`.
+- https://static.krcg.org/cards.html — human-oriented usage guide and live
+  interactive `<vtes-card>` demo page.
 
 ## Web Helpers
 

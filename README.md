@@ -28,6 +28,8 @@ Layered assets for rendering high-resolution V:tES cards from `vtes.json` live u
   `uv run --with numpy python3 scripts/gen_frames.py --frames --force`.
 - `static/web/fonts/` and `static/web/vtes-card-fonts.css` — SIL OFL 1.1 `.woff2` card fonts (`Philosopher`,
   `Poppins`, `Cabin`).
+- `static/web/vtes-card.{js,css}` and `static/cards.html` — standalone `<vtes-card>` Web Component (built from
+  `zero-vtes/sdk/card/`) and interactive human guide.
 - `build/art/<slug>.webp` — generated automatically during `uv run krcg-static build` from `static/card/*.jpg` via
   Pillow (with optional per-slug crop overrides in `static/frame/art_fixups.json`), preserving all relative symlinks.
 - `static/llms.txt` — concise index of `static.krcg.org` for bots and LLMs.

@@ -51,6 +51,8 @@ and frames/fonts without `static/card/` or `build/art/`.
   and `static/frame/manifest.json` (optional regeneration helper: `scripts/gen_frames.py`).
 - `static/web/fonts/` + `static/web/vtes-card-fonts.css` — SIL OFL 1.1 `.woff2` subsets (`Philosopher`, `Poppins`,
   `Cabin`).
+- `static/web/vtes-card.{js,css}` + `static/cards.html` — standalone `<vtes-card>` Web Component bundle (built from
+  `zero-vtes/sdk/card/`) and human-oriented live demo / embed guide.
 - `build/art/<slug>.webp` — generated at full build time from `static/card/*.jpg` (never committed); consumers replace
   `/card/` with `/art/` and `.jpg` with `.webp` on `card.url`.
 - `static/llms.txt` — machine-readable site index for bots and LLMs.

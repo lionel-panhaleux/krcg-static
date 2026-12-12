@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VTES Card Compositor — KRCG Static</title>
+    <link rel="stylesheet" type="text/css" href="index.css">
+    <link rel="stylesheet" type="text/css" href="web/vtes-card.css">
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="icon" href="vtes.svg">
+    <script type="module" src="web/vtes-card.js"></script>
+    <style>
+        article {
+            max-width: 820px;
+        }
+
+        pre {
+            background: #1b191a;
+            color: #ede8e0;
+            padding: 1em 1.2em;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.88em;
+            line-height: 1.45;
+        }
+
+        code {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.9em;
+            background: #f2ede2;
+            padding: 0.1em 0.3em;
+            border-radius: 3px;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .demo-stage {
+            background: #141213;
+            color: #ede8e0;
+            border-radius: 10px;
+            padding: 1.4em;
+            margin: 1.4em 0;
+        }
+
+        .demo-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9em 1.2em;
+            align-items: center;
+            margin-bottom: 1.2em;
+            padding-bottom: 1em;
+            border-bottom: 1px solid #2b272a;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.88rem;
+        }
+
+        .demo-controls label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4em;
+        }
+
+        .demo-controls select,
+        .demo-controls input[type="range"] {
+            accent-color: #427894;
+        }
+
+        .demo-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.4em;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .demo-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5em;
+        }
+
+        .demo-caption {
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.78rem;
+            color: #a89f98;
+            text-align: center;
+            max-width: 244px;
+        }
+
+        .demo-blood-badge {
+            position: absolute;
+            right: 4%;
+            top: 11%;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 35% 30%, #cf2a38, #a81c28 68%, #640c14);
+            border: 1.5px solid #16090a;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+            color: #fff;
+            font-family: 'Poppins', system-ui, sans-serif;
+            font-weight: 800;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .demo-errata-tag {
+            position: absolute;
+            left: 50%;
+            top: 10%;
+            transform: translateX(-50%);
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(55, 102, 125, 0.94);
+            border: 1px solid #96c7df;
+            color: #fff;
+            font-family: system-ui, sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+
+        table.props-table {
+            font-size: 0.92em;
+            margin: 1em 0;
+        }
+
+        table.props-table th,
+        table.props-table td {
+            text-align: left;
+            padding: 0.45em 0.65em;
+            border: 1px solid #c5c0b4;
+        }
+    </style>
+</head>
+
+<body>
+    <header role="banner">
+        <a href="index.html" class="site-logo">
+            <img src="vtes.svg" alt="VTES">
+        </a>
+        <h1>VTES Card Compositor</h1>
+    </header>
+    <article>
+        <p>
+            Render crisp, resolution-independent <strong>V:tES</strong> cards directly from
+            <a target="_blank" href="data/v5/vtes.json">vtes.json</a> using four open layers:
+            cropped card art (<code>/art/</code>), transparent-window frames (<code>/frame/</code>),
+            official KRCG vector icons (<code>/svg/</code>), and SIL OFL typography (<code>/web/fonts/</code>).
+        </p>
+        <p>
+            Use the drop-in <code>&lt;vtes-card&gt;</code> Web Component in any website, deckbuilder, blog, or Codex
+            page — or import <code>@krcg/vtes-card</code> (headless core / Svelte 5) or read
+            <a target="_blank" href="frame/manifest.json">frame/manifest.json</a> directly in Canvas, WebGL, or offline
+            tools.
+        </p>
+
+        <h2>Live interactive demo</h2>
+        <div class="demo-stage">
+            <div class="demo-controls">
+                <label>
+                    Card
+                    <select id="demo-card-select">
+                        <option value="Theo Bell (G6)">Theo Bell (G6 — V5 Crypt)</option>
+                        <option value="Nergal">Nergal (Legacy Baali)</option>
+                        <option value="Jennie &quot;Cassie247&quot; Orne">Jennie "Cassie247" Orne (Imbued)</option>
+                        <option value="Govern the Unaligned">Govern the Unaligned (Action)</option>
+                        <option value="Aid from Bats">Aid from Bats (Combat)</option>
+                        <option value="Kine Resources Contested">Kine Resources Contested (Political)</option>
+                        <option value="Dreams of the Sphinx">Dreams of the Sphinx (Dense Master)</option>
+                        <option value="On the Qui Vive">On the Qui Vive (Reaction)</option>
+                    </select>
+                </label>
+                <label>
+                    Width <span id="demo-width-val">244</span>px
+                    <input id="demo-width" type="range" min="84" max="280" value="244">
+                </label>
+                <label>
+                    Detail
+                    <select id="demo-detail">
+                        <option value="auto">auto</option>
+                        <option value="full">full</option>
+                        <option value="miniature">miniature</option>
+                    </select>
+                </label>
+                <label>
+                    Lang
+                    <select id="demo-lang">
+                        <option value="en">en</option>
+                        <option value="fr">fr</option>
+                        <option value="es">es</option>
+                    </select>
+                </label>
+                <label>
+                    <input id="demo-overlay" type="checkbox"> Live overlay
+                </label>
+            </div>
+            <div class="demo-grid">
+                <div class="demo-item">
+                    <vtes-card id="demo-interactive" name="Theo Bell (G6)" width="244"></vtes-card>
+                    <div class="demo-caption">Interactive preview (try width, detail, lang, and live overlay)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-stage">
+            <div class="demo-grid">
+                <div class="demo-item">
+                    <vtes-card class="demo-card" name="Aid from Bats" width="180"></vtes-card>
+                    <div class="demo-caption">Library card (180px full)</div>
+                </div>
+                <div class="demo-item">
+                    <vtes-card class="demo-card" name="Theo Bell" width="100"></vtes-card>
+                    <div class="demo-caption">Miniature (100px auto)</div>
+                </div>
+                <div class="demo-item">
+                    <vtes-card id="demo-slotted" class="demo-card" name="Theo Bell" width="180">
+                        <span class="demo-blood-badge" title="Current blood">5</span>
+                    </vtes-card>
+                    <div class="demo-caption">Slotted blood badge + live gained discipline &amp; capacity</div>
+                </div>
+                <div class="demo-item">
+                    <vtes-card class="demo-card" name="Aid from Bats" lang="fr" width="180"></vtes-card>
+                    <div class="demo-caption">French translation (<code>lang="fr"</code>)</div>
+                </div>
+                <div class="demo-item">
+                    <vtes-card id="demo-errata" width="180">
+                        <span class="demo-errata-tag">ERRATA PREVIEW</span>
+                    </vtes-card>
+                    <div class="demo-caption">Custom JS <code>.card</code> object (errata / playtest)</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>Quick start (plain HTML / any framework)</h2>
+        <p>
+            Include the light-DOM font stylesheet (Shadow DOM cannot register <code>@font-face</code> internally) and
+            the ES module once in your page:
+        </p>
+        <pre><code>&lt;link rel="stylesheet" href="https://static.krcg.org/web/vtes-card.css"&gt;
+&lt;script type="module" src="https://static.krcg.org/web/vtes-card.js"&gt;&lt;/script&gt;
+
+&lt;!-- Render any card by name or KRCG id --&gt;
+&lt;vtes-card name="Theo Bell" width="244"&gt;&lt;/vtes-card&gt;
+&lt;vtes-card card-id="100029" lang="fr" width="200"&gt;&lt;/vtes-card&gt;
+
+&lt;!-- Add tabletop overlays via the default slot --&gt;
+&lt;vtes-card name="Theo Bell" width="160"&gt;
+  &lt;span class="blood-counter"&gt;5&lt;/span&gt;
+&lt;/vtes-card&gt;</code></pre>
+
+        <h3>Attributes &amp; JS properties</h3>
+        <table class="props-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Kind</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>card-id</code> / <code>name</code></td>
+                    <td>Attribute</td>
+                    <td>KRCG card id (e.g. <code>201362</code>) or printed name (lazily fetches <code>vtes.json</code>).</td>
+                </tr>
+                <tr>
+                    <td><code>width</code></td>
+                    <td>Attribute</td>
+                    <td>Card width in pixels (default <code>244</code>; height is computed at exact 5:7 ratio).</td>
+                </tr>
+                <tr>
+                    <td><code>detail</code></td>
+                    <td>Attribute</td>
+                    <td><code>auto</code> (miniature below 175px), <code>miniature</code>, or <code>full</code>.</td>
+                </tr>
+                <tr>
+                    <td><code>lang</code></td>
+                    <td>Attribute</td>
+                    <td>Optional ISO 639-1 code (e.g. <code>fr</code>, <code>es</code>) reading <code>vtes.json</code> <code>i18n</code>.</td>
+                </tr>
+                <tr>
+                    <td><code>face-down</code> / <code>crypt-back</code></td>
+                    <td>Boolean attrs</td>
+                    <td>Render library or crypt card back instead of card face.</td>
+                </tr>
+                <tr>
+                    <td><code>no-footer</code> / <code>footer</code></td>
+                    <td>Attribute</td>
+                    <td>Hide the illustrator/copyright bar or override the right-hand copyright string.</td>
+                </tr>
+                <tr>
+                    <td><code>static-base</code></td>
+                    <td>Attribute</td>
+                    <td>Override asset host base URL (defaults to <code>https://static.krcg.org</code>).</td>
+                </tr>
+                <tr>
+                    <td><code>.card</code></td>
+                    <td>JS property</td>
+                    <td>Pass a <code>KrcgCard</code> object directly (custom errata, playtest, or offline catalog).</td>
+                </tr>
+                <tr>
+                    <td><code>.capacity</code> / <code>.disciplines</code></td>
+                    <td>JS properties</td>
+                    <td>Override live capacity or disciplines (<code>[{ code, superior, gained? }]</code>).</td>
+                </tr>
+                <tr>
+                    <td><code>.assets</code></td>
+                    <td>JS property</td>
+                    <td>Fine-grained <code>Partial&lt;CardAssetConfig&gt;</code> URL overrides (empty <code>artBaseUrl</code> clips scans).</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>npm &amp; bundler usage (<code>@krcg/vtes-card</code>)</h2>
+        <p>
+            The package lives in <a target="_blank" href="https://github.com/lionel-panhaleux/zero-vtes">zero-vtes</a>
+            under <code>sdk/card/</code> and exposes three entry points:
+        </p>
+        <pre><code>// 1. Web Component (React, Vue, Angular, PHP, plain HTML)
+import '@krcg/vtes-card/vtes-card.css'
+import '@krcg/vtes-card'
+
+// 2. Native Svelte 5 components (zero Shadow DOM overhead on 50-card tables)
+import { CardFace, SvgIcon } from '@krcg/vtes-card/svelte'
+
+// 3. Headless pure TypeScript (Canvas, WebGL, Node, custom renderers)
+import {
+  artUrlForCard,
+  createCardAssets,
+  frameUrlForCard,
+  parseCardText,
+  sortCryptDisciplines,
+} from '@krcg/vtes-card/core'</code></pre>
+
+        <h2>Direct assets &amp; <code>manifest.json</code> (Canvas / WebGL / non-DOM)</h2>
+        <p>
+            Non-DOM platforms (Canvas/PixiJS, WebGL, Unity, Python/Pillow) can consume the hosted layers directly using
+            <a target="_blank" href="frame/manifest.json">frame/manifest.json</a>:
+        </p>
+        <ul>
+            <li>
+                <strong>Layer 0 — Cropped artwork:</strong> take <code>card.url</code> from
+                <a target="_blank" href="data/v5/vtes.json">vtes.json</a> and replace <code>/card/</code> with
+                <code>/art/</code> and <code>.jpg</code> with <code>.webp</code> (every group-less and legacy v4 symlink
+                resolves identically).
+            </li>
+            <li>
+                <strong>Layer 1 — Transparent-window frames:</strong> 65 edge-to-edge <code>692x990</code> WebP frames
+                under <a target="_blank" href="frame/">/frame/</a> plus 4 blank V5 cost/special icons under
+                <code>/frame/icon/{blood,pool,event,conviction}.webp</code>.
+            </li>
+            <li>
+                <strong>Layer 2 — Official vector icons:</strong> <a target="_blank" href="svg/">/svg/</a> (tightened
+                crop boxes declared in <code>manifest.json</code> under <code>svg_viewbox_overrides</code>).
+            </li>
+            <li>
+                <strong>Layer 3 — Typography:</strong> SIL OFL 1.1 <code>.woff2</code> subsets under
+                <a target="_blank" href="web/fonts/">/web/fonts/</a> loaded via
+                <a target="_blank" href="web/vtes-card-fonts.css">vtes-card-fonts.css</a>.
+            </li>
+        </ul>
+    </article>
+    <footer>
+        <img src="dark-pack.png" alt="Dark Pack">
+        <p>
+            Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with
+            permission. All rights reserved. You can use this content under the Dark Pack agreement. For more
+            information please visit
+            <a target="_blank" href="https://www.worldofdarkness.com/dark-pack">www.worldofdarkness.com</a>.
+        </p>
+    </footer>
+
+    <script type="module">
+        const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost'
+        const localBase = isLocal ? location.origin : null
+
+        const interactive = document.getElementById('demo-interactive')
+        const selectEl = document.getElementById('demo-card-select')
+        const widthEl = document.getElementById('demo-width')
+        const widthVal = document.getElementById('demo-width-val')
+        const detailEl = document.getElementById('demo-detail')
+        const langEl = document.getElementById('demo-lang')
+        const overlayEl = document.getElementById('demo-overlay')
+
+        const allDemoCards = [interactive, ...document.querySelectorAll('.demo-card'), document.getElementById('demo-errata')]
+        if (localBase) {
+            for (const el of allDemoCards) {
+                el.setAttribute('static-base', localBase)
+            }
+        }
+
+        function syncInteractive() {
+            interactive.setAttribute('name', selectEl.value)
+            interactive.setAttribute('width', widthEl.value)
+            widthVal.textContent = widthEl.value
+            interactive.setAttribute('detail', detailEl.value)
+            interactive.setAttribute('lang', langEl.value)
+            interactive.innerHTML = ''
+            if (overlayEl.checked) {
+                const badge = document.createElement('span')
+                badge.className = 'demo-blood-badge'
+                badge.textContent = '4'
+                interactive.appendChild(badge)
+            }
+        }
+
+        selectEl.addEventListener('change', syncInteractive)
+        widthEl.addEventListener('input', syncInteractive)
+        detailEl.addEventListener('change', syncInteractive)
+        langEl.addEventListener('change', syncInteractive)
+        overlayEl.addEventListener('change', syncInteractive)
+
+        const slotted = document.getElementById('demo-slotted')
+        slotted.capacity = 8
+        slotted.disciplines = [
+            { code: 'cel', superior: false, gained: false },
+            { code: 'dom', superior: false, gained: false },
+            { code: 'for', superior: false, gained: true },
+            { code: 'pre', superior: false, gained: false },
+            { code: 'pot', superior: true, gained: false },
+        ]
+
+        const errata = document.getElementById('demo-errata')
+        errata.card = {
+            id: 100845,
+            printed_name: 'Govern the Unaligned',
+            kind: 'Library',
+            url: `${localBase || 'https://static.krcg.org'}/card/governtheunaligned.jpg`,
+            types: ['Action'],
+            discipline_requirement: { type: 'Mono', disciplines: ['dom'] },
+            cost: { type: 'Blood', value: 1 },
+            text: '[dom] (D) Bleed at +2 bleed.\n[DOM] +1 stealth action. Add 3 blood to a younger vampire in your uncontrolled region (preview custom rules text).',
+            artists: ['Oliver Meinerding'],
+        }
+    </script>
+</body>
+
+</html>

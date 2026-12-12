@@ -425,4 +425,13 @@ def test_generate_art_and_llms(tmp_path, cards):
     assert "frame/manifest.json" in llms
     assert "/art/<slug>.webp" in llms
     assert "vtes-card-fonts.css" in llms
+    assert "vtes-card.js" in llms
+    assert "cards.html" in llms
     assert "OFL.txt" in llms
+
+    assert (site_out / "web" / "vtes-card.js").is_file()
+    assert (site_out / "web" / "vtes-card.css").is_file()
+    cards_html = (site_out / "cards.html").read_text(encoding="utf-8")
+    assert "<vtes-card" in cards_html
+    assert "web/vtes-card.js" in cards_html
+    assert "web/vtes-card.css" in cards_html
