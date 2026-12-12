@@ -37,9 +37,25 @@ just cards-bcp [dir]                         # same, with BCP border shave
 - `ansible/` → nginx and the TLS certificate for `static.krcg.org` (server-setup's `nginx_site` role), run by hand from
   a laptop; it doesn't ship `build/`
 
-Build steps: copy `static/` → zip cards → `load_cards()` + `load_twda(cards)` → serialize (`msgspec.to_builtins`)
-**only the v5** files into `build/data/v5/` (`vtes.json`, `expansions.json`, `twda.json`). `--data` skips the image
-copy/zip and refreshes only `build/data/` (for the frequent cron; `just data` rsyncs just `data/`).
+Build steps: copy `static/` → zip cards → `load_cards()` + `generate_art()` + `load_twda(cards)` → serialize
+(`msgspec.to_builtins`) **only the v5** files into `build/data/v5/` (`vtes.json`, `expansions.json`, `twda.json`).
+`generate_art()` crops `static/card/*.jpg` into `build/art/<slug>.webp` via Pillow (`quality=82`, honoring optional
+`static/frame/art_fixups.json` and preserving relative symlinks). `--data` skips the image copy/zip/art crop and
+refreshes only `build/data/` (for the frequent cron; `just data` rsyncs just `data/`). `--minimal` copies web assets
+and frames/fonts without `static/card/` or `build/art/`.
+
+### Card compositor assets (`static/frame/`, `static/web/fonts/`, `build/art/`)
+
+- `static/frame/*.webp` — 65 edge-to-edge `692x990` transparent-window card frames (`15` V5 crypt, `26` legacy
+  crypt/bloodline, `21` library, `3` Imbued/Conviction/Power) plus `static/frame/icon/{blood,pool,event,conviction}.webp`
+  and `static/frame/manifest.json` (optional regeneration helper: `scripts/gen_frames.py`).
+- `static/web/fonts/` + `static/web/vtes-card-fonts.css` — SIL OFL 1.1 `.woff2` subsets (`Philosopher`, `Poppins`,
+  `Cabin`).
+- `build/art/<slug>.webp` — generated at full build time from `static/card/*.jpg` (never committed); consumers replace
+  `/card/` with `/art/` and `.jpg` with `.webp` on `card.url`.
+- `static/llms.txt` — machine-readable site index for bots and LLMs.
+- Never modify existing `static/svg/` viewBoxes: third parties rely on `-10 0 1010 1000`; tightening lives in
+  `static/frame/manifest.json`.
 
 ### Data versioning (`build/data/`)
 
@@ -75,7 +91,8 @@ with `gh run list` / `gh run watch <id>`.
 
 ## Testing
 
-`tests/test_static.py`: `test_card()`, `test_twda()`, `test_images()`.
+`tests/test_static.py`: `test_card()`, `test_twda()`, `test_images()`, `test_frame_manifest()`,
+`test_generate_art_and_llms()`.
 `tests/conftest.py`: session-scoped `cards` / `TWDA` fixtures via `loader.load_local()` and `twda.load_local()`
 (offline, from the packaged krcg snapshot).
 

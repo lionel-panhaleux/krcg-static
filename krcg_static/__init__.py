@@ -5,6 +5,7 @@ Produces static files for use in third parties softwares.
 
 import argparse
 import asyncio
+import concurrent.futures
 import email.utils
 import html.parser
 import inspect
@@ -21,6 +22,9 @@ import aiofile
 import aiohttp
 import msgspec
 from krcg import loader, rulings, twda
+from PIL import Image
+
+FRAME_MANIFEST_PATH = pathlib.Path("static/frame/manifest.json")
 
 CARD_IMAGES_URL = "https://lackeyccg.com/vtes/high/cards/"
 CARD_LIBRARY_BACK_URL = "https://lackeyccg.com/vtes/high/images/cardback.jpg"
@@ -369,6 +373,106 @@ def generate_data(path, cards, archive):
     standard_json(path, cards, archive)
 
 
+def generate_art(
+    path,
+    cards,
+    source="static/card",
+    manifest_path=FRAME_MANIFEST_PATH,
+    fixups_path="static/frame/art_fixups.json",
+    *,
+    only_stems=None,
+) -> int:
+    """Generate cropped `.webp` card art under `<path>/art/` matching `/card/` slugs.
+
+    Reads `art_boxes_px` from `static/frame/manifest.json` as the single source
+    of truth (`reference_scan_size`, `crypt`, `library`). Optional per-slug crop
+    overrides in `art_fixups.json` use the same `reference_scan_size` pixel
+    coordinate space and scale proportionally when a source scan differs.
+    Relative symlinks in `static/card/` are replicated into `<path>/art/`.
+    """
+    print("generating cropped card art...")
+    source = pathlib.Path(source)
+    art_dir = pathlib.Path(path) / "art"
+    art_dir.mkdir(parents=True, exist_ok=True)
+
+    with open(manifest_path, encoding="utf-8") as fp:
+        art_boxes = json.load(fp)["art_boxes_px"]
+    reference_scan_size = tuple(art_boxes["reference_scan_size"])
+    crypt_art_box = tuple(art_boxes["crypt"])
+    library_art_box = tuple(art_boxes["library"])
+
+    fixups = {}
+    fixups_file = pathlib.Path(fixups_path)
+    if fixups_file.is_file():
+        with open(fixups_file, encoding="utf-8") as fp:
+            fixups = json.load(fp)
+
+    kind_by_file = {}
+    for card in cards.cards():
+        filename = card.url.replace("https://static.krcg.org/card/", "")
+        kind = str(card.kind)
+        kind_by_file[filename] = kind
+        card_path = source / filename
+        if card_path.is_symlink():
+            real_name = os.path.basename(os.path.realpath(card_path))
+            kind_by_file[real_name] = kind
+
+    jobs = []
+    for entry in os.scandir(source):
+        if not entry.name.endswith(".jpg") or entry.is_symlink():
+            continue
+        kind = kind_by_file.get(entry.name)
+        if not kind:
+            continue
+        stem = entry.name[:-4]
+        if only_stems is not None and stem not in only_stems:
+            continue
+        jobs.append((pathlib.Path(entry.path), stem, kind))
+
+    def _crop_one(job):
+        src_path, stem, kind = job
+        box = (
+            tuple(fixups[stem])
+            if stem in fixups
+            else (crypt_art_box if kind == "Crypt" else library_art_box)
+        )
+        with Image.open(src_path) as im:
+            rgb = im.convert("RGB")
+            if rgb.size != reference_scan_size:
+                sx = rgb.width / reference_scan_size[0]
+                sy = rgb.height / reference_scan_size[1]
+                box = (
+                    round(box[0] * sx),
+                    round(box[1] * sy),
+                    round(box[2] * sx),
+                    round(box[3] * sy),
+                )
+            rgb.crop(box).save(art_dir / f"{stem}.webp", format="WEBP", quality=82)
+        return stem
+
+    generated = set()
+    max_workers = min(16, (os.cpu_count() or 4) * 2)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        for stem in pool.map(_crop_one, jobs):
+            generated.add(stem)
+
+    for entry in os.scandir(source):
+        if not entry.name.endswith(".jpg") or not entry.is_symlink():
+            continue
+        target = os.readlink(entry.path)
+        if "/" in target or not target.endswith(".jpg"):
+            continue
+        resolved_stem = os.path.basename(os.path.realpath(entry.path))[:-4]
+        if resolved_stem not in generated:
+            continue
+        link_path = art_dir / f"{entry.name[:-4]}.webp"
+        if link_path.is_symlink() or link_path.exists():
+            link_path.unlink()
+        os.symlink(f"{target[:-4]}.webp", link_path)
+
+    return len(generated)
+
+
 def main():
     """Entrypoint for the krcg-gen tool."""
     args = parser.parse_args(sys.argv[1:])
@@ -396,4 +500,5 @@ def main():
     all_cards_images(args.folder)
     print("loading card and TWDA data...")
     cards = load_cards()
+    generate_art(args.folder, cards)
     generate_data(args.folder, cards, load_twda(cards))

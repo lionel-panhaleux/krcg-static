@@ -1,8 +1,13 @@
+import json
 import os.path
+import pathlib
 import re
 
 import msgspec
 from krcg import models
+from PIL import Image
+
+import krcg_static
 
 
 def test_card(cards):
@@ -332,3 +337,92 @@ def test_images(cards):
             static_filenames.add(filename)
     assert filenames - static_filenames == set(), "missing files"
     assert static_filenames - filenames == set(), "spurious files"
+
+
+def test_frame_manifest():
+    frame_dir = pathlib.Path("static/frame")
+    manifest = json.loads((frame_dir / "manifest.json").read_text(encoding="utf-8"))
+
+    assert manifest["frame_size"] == [692, 990]
+    assert manifest["art_boxes_px"]["crypt"] == [73, 57, 331, 381]
+    assert manifest["art_boxes_px"]["library"] == [74, 57, 332, 281]
+
+    expected_frames = {
+        manifest["crypt_default_frame"],
+        manifest["crypt_imbued_frame"],
+        manifest["library_default_frame"],
+        *manifest["crypt_frames"].values(),
+        *manifest["library_frames"].values(),
+    }
+    committed_frames = {p.stem for p in frame_dir.glob("*.webp")}
+    assert expected_frames == committed_frames
+    assert len(committed_frames) == 65
+    assert set(manifest["baked_crest_frames"]).issubset(committed_frames)
+
+    for key in sorted(committed_frames):
+        with Image.open(frame_dir / f"{key}.webp") as im:
+            assert im.size == tuple(manifest["frame_size"]), key
+
+    expected_icons = set(manifest["icons"].values())
+    committed_icons = {f"icon/{p.name}" for p in (frame_dir / "icon").glob("*.webp")}
+    assert expected_icons == committed_icons
+    assert len(committed_icons) == 4
+
+    fonts_css = pathlib.Path("static/web/vtes-card-fonts.css").read_text(
+        encoding="utf-8"
+    )
+    referenced_fonts = set(re.findall(r"url\(\./fonts/([^)]+\.woff2)\)", fonts_css))
+    committed_fonts = {p.name for p in pathlib.Path("static/web/fonts").glob("*.woff2")}
+    assert referenced_fonts == committed_fonts
+    assert len(committed_fonts) == 24
+    ofl = pathlib.Path("static/web/fonts/OFL.txt").read_text(encoding="utf-8")
+    assert "SIL OPEN FONT LICENSE Version 1.1" in ofl
+    for family in ("Philosopher", "Poppins", "Cabin"):
+        assert family in ofl
+
+
+def test_generate_art_and_llms(tmp_path, cards):
+    stems = {"aidfrombats", "theobellg2", "theankoug5", "anarchconvertany"}
+    count = krcg_static.generate_art(tmp_path, cards, only_stems=stems)
+    assert count == len(stems)
+
+    art_dir = tmp_path / "art"
+    with Image.open(art_dir / "aidfrombats.webp") as im:
+        assert im.size == (258, 224)
+    with Image.open(art_dir / "theobellg2.webp") as im:
+        assert im.size == (258, 324)
+    with Image.open(art_dir / "anarchconvertany.webp") as im:
+        assert im.size == (258, 324)
+
+    assert (art_dir / "theobell.webp").is_symlink()
+    assert os.readlink(art_dir / "theobell.webp") == "theobellg2.webp"
+    assert (art_dir / "ankoutheg5.webp").is_symlink()
+    assert (art_dir / "ankouthe.webp").is_symlink()
+    assert (art_dir / "anarchconvert.webp").is_symlink()
+    assert os.readlink(art_dir / "anarchconvert.webp") == "anarchconvertany.webp"
+
+    assert not (art_dir / "cardbackcrypt.webp").exists()
+    assert not (art_dir / "cardbacklibrary.webp").exists()
+
+    fixups = tmp_path / "fixups.json"
+    fixups.write_text(json.dumps({"aidfrombats": [10, 20, 110, 120]}), encoding="utf-8")
+    out2 = tmp_path / "fixed"
+    krcg_static.generate_art(
+        out2, cards, fixups_path=fixups, only_stems={"aidfrombats"}
+    )
+    with Image.open(out2 / "art" / "aidfrombats.webp") as im:
+        assert im.size == (100, 100)
+
+    site_out = tmp_path / "site"
+    krcg_static.copy_tree(
+        "static",
+        site_out,
+        ignore=lambda folder, names: (
+            names if folder == "static/card" else [n for n in names if n[-3:] == ".py"]
+        ),
+    )
+    llms = (site_out / "llms.txt").read_text(encoding="utf-8")
+    assert "frame/manifest.json" in llms
+    assert "/art/<slug>.webp" in llms
+    assert "vtes-card-fonts.css" in llms
+    assert "OFL.txt" in llms

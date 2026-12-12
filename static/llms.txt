@@ -1,0 +1,86 @@
+# static.krcg.org
+
+> Static assets, v5 JSON datasets, vector symbols, card scans, and open-source
+> card compositor resources for Vampire: The Eternal Struggle (VTES) developers
+> and tools.
+
+All files are static, served with a 1-hour `Cache-Control` header and meaningful
+`Last-Modified` timestamps (use `HEAD` to check for updates, or `/bust/<digits>/...`
+for cache busting).
+
+## Data (v5 JSON)
+
+- https://static.krcg.org/data/v5/vtes.json — all VTES cards with rulings, sets,
+  image URLs, and translations (`i18n`). Root `/data/vtes.json` symlinks here.
+- https://static.krcg.org/data/v5/expansions.json — all VTES expansions and
+  release metadata.
+- https://static.krcg.org/data/v5/twda.json — Tournament Winning Deck Archive
+  (TWDA) in JSON format. Root `/data/twda.json` symlinks here.
+- https://static.krcg.org/data/twd.htm — normalized text TWDA (legacy v4 snapshot).
+- https://static.krcg.org/data/tournament/index.html — extended tournament archive.
+
+## Card Scans & Backs
+
+- https://static.krcg.org/card/<slug>.jpg — English card scans (`358x500` JPEG);
+  also available as `.webp`. Slugs are ASCII lowercase with punctuation/spaces
+  stripped (matching `card.url` in `vtes.json`); crypt cards include group
+  suffixes (`theobellg2.jpg`) plus group-less and legacy back-form symlinks.
+- https://static.krcg.org/card/cardbackcrypt.webp — Crypt card back (`.jpg` and `.webp`).
+- https://static.krcg.org/card/cardbacklibrary.webp — Library card back (`.jpg` and `.webp`).
+- https://static.krcg.org/card/<lang>/<slug>.jpg — translated card scans (JPEG).
+- https://static.krcg.org/card/set/<set>/<slug>.jpg — per-set original scans (JPEG).
+- https://static.krcg.org/card/_all_cards.zip — ZIP archive of all English WebP scans.
+
+## Symbols (SVG, PNG, WebP)
+
+Each format lives under `/svg/`, `/png/`, `/png_wb/` (white-bordered), `/webp/`,
+and `/webp_wb/` with identical sub-paths:
+
+- `clan/<slug>.<ext>` — clan and creed icons (`clan/deprecated/` for legacy
+  icons; Sabbat wax seals `seal*.png` / `seal*.webp` are raster-only under
+  `/png/`, `/png_wb/`, `/webp/`, `/webp_wb/`, not `/svg/`).
+- `disc/inf/<trigram>.svg` — inferior disciplines, Imbued virtues, and `flight.svg`.
+- `disc/sup/<trigram>.svg` — superior disciplines.
+- `path/<slug>.svg` — V5 Paths (`caine`, `cathari`, `death`, `power`).
+- `icon/<name>.svg` — card types and symbols (`action`, `modifier`, `ally`,
+  `combat`, `conviction`, `equipment`, `event`, `master`, `political`, `power`,
+  `reaction`, `reflex`, `retainer`, `adv`, `burn`, `directed`, `merged`).
+
+Existing `/svg/` files keep their historical viewBox (`-10 0 1010 1000`); see
+`/frame/manifest.json` (`svg_viewbox_overrides`) for tightened crop boxes.
+
+## Card Compositor Assets
+
+Layer assets for rendering crisp, high-resolution VTES cards from `vtes.json`
+in DOM, Canvas, WebGL, or offline scripts:
+
+- https://static.krcg.org/frame/manifest.json — machine-readable specification:
+  `frame_size` (`[692, 990]`), `art_boxes_px`, `art_window_pct`, `textbox_pct`,
+  `crypt_frames`, `library_frames`, `v5_overlay_clans`, `baked_crest_frames`,
+  `imbued_creeds`, `imbued_virtues`, `icons`, `card_backs`,
+  `svg_viewbox_overrides`, `fonts`, and `attribution`.
+- https://static.krcg.org/frame/<key>.webp — 65 edge-to-edge `692x990`
+  transparent-window WebP card frames (15 V5 crypt, 26 legacy crypt/bloodline
+  with baked crests, 21 library single/twin-type, 3 Imbued/Conviction/Power).
+- https://static.krcg.org/frame/icon/{blood,pool,event,conviction}.webp — 4 blank
+  V5 cost and special-type badges.
+- https://static.krcg.org/art/<slug>.webp — build-generated cropped card artwork
+  (`quality=82` WebP) matching every `/card/<slug>.jpg` slug and symlink. Derive
+  from `card.url` in `vtes.json` by replacing `/card/` with `/art/` and `.jpg`
+  with `.webp`.
+- https://static.krcg.org/web/vtes-card-fonts.css — `@font-face` stylesheet for
+  self-hosted SIL OFL 1.1 card fonts under `/web/fonts/` (`Philosopher` 700,
+  `Poppins` 700/800/900, `Cabin` 400/500/600/700 + italic).
+
+## Web Helpers
+
+- https://static.krcg.org/example.html — human guide for legacy Ankha icon fonts
+  and `krcg.js` card modals (`/web/ankha.ttf`, `/web/ankha2.otf`,
+  `/web/vtes-clans.otf`, `/web/krcg.{js,css}`, `/web/krcg-blogger.{js,css}`).
+
+## License & Dark Pack
+
+Portions of the materials are the copyrights and trademarks of Paradox
+Interactive AB, and are used with permission under the Dark Pack agreement
+(https://www.worldofdarkness.com/dark-pack). All rights reserved. Card fonts
+under `/web/fonts/` are licensed under SIL OFL 1.1 (see `/web/fonts/OFL.txt`).
