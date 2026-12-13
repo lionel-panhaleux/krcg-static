@@ -22,9 +22,9 @@ For more information please visit [white-wolf.com](http://www.white-wolf.com).
 
 Layered assets for rendering high-resolution V:tES cards from `vtes.json` live under:
 
-- `static/frame/` — 65 transparent-window `692x990` `.webp` frames, 4 blank V5 cost/special badges under
-  `static/frame/icon/`, and `static/frame/manifest.json` (geometry, frame keys, viewBox overrides, and attribution to
-  Paradox Dark Pack, `vandal1/pyvtesmaker`, and `Linnefer/VTES-MSE`). Regenerate if needed with
+- `static/frame/` — 65 transparent-window `692x990` `.webp` frames and `static/frame/manifest.json` (geometry, frame
+  keys, viewBox overrides, and Paradox Dark Pack attribution); blank cost/special-type vector badges live alongside the
+  existing SVG icons in `static/svg/icon/{blood,pool,event,conviction}-badge.svg`. Regenerate if needed with
   `uv run --with numpy python3 scripts/gen_frames.py --frames --force`.
 - `static/web/fonts/` and `static/web/vtes-card-fonts.css` — SIL OFL 1.1 `.woff2` card fonts (`Philosopher`,
   `Poppins`, `Cabin`).

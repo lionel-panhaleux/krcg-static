@@ -155,13 +155,12 @@
             Render crisp, resolution-independent <strong>V:tES</strong> cards directly from
             <a target="_blank" href="data/v5/vtes.json">vtes.json</a> using four open layers:
             cropped card art (<code>/art/</code>), transparent-window frames (<code>/frame/</code>),
-            official KRCG vector icons (<code>/svg/</code>), and SIL OFL typography (<code>/web/fonts/</code>).
+            vector icons (<code>/svg/</code>), and SIL OFL typography (<code>/web/fonts/</code>).
         </p>
         <p>
-            Use the drop-in <code>&lt;vtes-card&gt;</code> Web Component in any website, deckbuilder, blog, or Codex
-            page — or import <code>@krcg/vtes-card</code> (headless core / Svelte 5) or read
-            <a target="_blank" href="frame/manifest.json">frame/manifest.json</a> directly in Canvas, WebGL, or offline
-            tools.
+            Use the drop-in <code>&lt;vtes-card&gt;</code> Web Component in any website,
+            import <code>@krcg/vtes-card</code> (typescript), or read
+            <a target="_blank" href="frame/manifest.json">frame/manifest.json</a> directly in other toolchains.
         </p>
 
         <h2>Live interactive demo</h2>
@@ -271,7 +270,8 @@
                 <tr>
                     <td><code>card-id</code> / <code>name</code></td>
                     <td>Attribute</td>
-                    <td>KRCG card id (e.g. <code>201362</code>) or printed name (lazily fetches <code>vtes.json</code>).</td>
+                    <td>KRCG card id (e.g. <code>201362</code>) or printed name (lazily fetches <code>vtes.json</code>).
+                    </td>
                 </tr>
                 <tr>
                     <td><code>width</code></td>
@@ -286,7 +286,9 @@
                 <tr>
                     <td><code>lang</code></td>
                     <td>Attribute</td>
-                    <td>Optional ISO 639-1 code (e.g. <code>fr</code>, <code>es</code>) reading <code>vtes.json</code> <code>i18n</code>.</td>
+                    <td>Optional ISO 639-1 code (e.g. <code>fr</code>, <code>es</code>) reading <code>vtes.json</code>
+                        <code>i18n</code>.
+                    </td>
                 </tr>
                 <tr>
                     <td><code>face-down</code> / <code>crypt-back</code></td>
@@ -316,7 +318,9 @@
                 <tr>
                     <td><code>.assets</code></td>
                     <td>JS property</td>
-                    <td>Fine-grained <code>Partial&lt;CardAssetConfig&gt;</code> URL overrides (empty <code>artBaseUrl</code> clips scans).</td>
+                    <td>Fine-grained <code>Partial&lt;CardAssetConfig&gt;</code> URL overrides (empty
+                        <code>artBaseUrl</code> clips scans).
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -356,12 +360,12 @@ import {
             </li>
             <li>
                 <strong>Layer 1 — Transparent-window frames:</strong> 65 edge-to-edge <code>692x990</code> WebP frames
-                under <a target="_blank" href="frame/">/frame/</a> plus 4 blank V5 cost/special icons under
-                <code>/frame/icon/{blood,pool,event,conviction}.webp</code>.
+                under <a target="_blank" href="frame/">/frame/</a>.
             </li>
             <li>
-                <strong>Layer 2 — Official vector icons:</strong> <a target="_blank" href="svg/">/svg/</a> (tightened
-                crop boxes declared in <code>manifest.json</code> under <code>svg_viewbox_overrides</code>).
+                <strong>Layer 2 — Vector icons:</strong> <a target="_blank" href="svg/">/svg/</a>, including blank cost
+                and special-type badges <code>/svg/icon/{blood,pool,event,conviction}-badge.svg</code> (tightened crop
+                boxes declared in <code>manifest.json</code> under <code>svg_viewbox_overrides</code>).
             </li>
             <li>
                 <strong>Layer 3 — Typography:</strong> SIL OFL 1.1 <code>.woff2</code> subsets under
@@ -423,11 +427,11 @@ import {
         const slotted = document.getElementById('demo-slotted')
         slotted.capacity = 8
         slotted.disciplines = [
-            { code: 'cel', superior: false, gained: false },
-            { code: 'dom', superior: false, gained: false },
-            { code: 'for', superior: false, gained: true },
-            { code: 'pre', superior: false, gained: false },
-            { code: 'pot', superior: true, gained: false },
+            {code: 'cel', superior: false, gained: false},
+            {code: 'dom', superior: false, gained: false},
+            {code: 'for', superior: false, gained: true},
+            {code: 'pre', superior: false, gained: false},
+            {code: 'pot', superior: true, gained: false},
         ]
 
         const errata = document.getElementById('demo-errata')
@@ -437,8 +441,8 @@ import {
             kind: 'Library',
             url: `${localBase || 'https://static.krcg.org'}/card/governtheunaligned.jpg`,
             types: ['Action'],
-            discipline_requirement: { type: 'Mono', disciplines: ['dom'] },
-            cost: { type: 'Blood', value: 1 },
+            discipline_requirement: {type: 'Mono', disciplines: ['dom']},
+            cost: {type: 'Blood', value: 1},
             text: '[dom] (D) Bleed at +2 bleed.\n[DOM] +1 stealth action. Add 3 blood to a younger vampire in your uncontrolled region (preview custom rules text).',
             artists: ['Oliver Meinerding'],
         }

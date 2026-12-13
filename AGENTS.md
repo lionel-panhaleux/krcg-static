@@ -47,8 +47,9 @@ and frames/fonts without `static/card/` or `build/art/`.
 ### Card compositor assets (`static/frame/`, `static/web/fonts/`, `build/art/`)
 
 - `static/frame/*.webp` — 65 edge-to-edge `692x990` transparent-window card frames (`15` V5 crypt, `26` legacy
-  crypt/bloodline, `21` library, `3` Imbued/Conviction/Power) plus `static/frame/icon/{blood,pool,event,conviction}.webp`
-  and `static/frame/manifest.json` (optional regeneration helper: `scripts/gen_frames.py`).
+  crypt/bloodline, `21` library, `3` Imbued/Conviction/Power) and `static/frame/manifest.json`; blank vector cost and
+  special-type badges live in `static/svg/icon/{blood,pool,event,conviction}-badge.svg` (optional regeneration helper:
+  `scripts/gen_frames.py`).
 - `static/web/fonts/` + `static/web/vtes-card-fonts.css` — SIL OFL 1.1 `.woff2` subsets (`Philosopher`, `Poppins`,
   `Cabin`).
 - `static/web/vtes-card.{js,css}` + `static/cards.html` — standalone `<vtes-card>` Web Component bundle (built from

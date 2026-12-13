@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Optional maintenance helper to regenerate transparent-window WebP card frames
-and V5 cost/special icons under `static/frame/`.
+under `static/frame/` and blank vector badge SVGs under `static/svg/icon/`.
 
 Usage:
     uv run --with numpy python3 scripts/gen_frames.py --check
@@ -13,6 +13,7 @@ import argparse
 import concurrent.futures
 import io
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -20,6 +21,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FRAME_DIR = REPO_ROOT / "static" / "frame"
+DEFAULT_SVG_ICON_DIR = REPO_ROOT / "static" / "svg" / "icon"
 
 PYVTES_RAW = "https://gitlab.com/vandal1/pyvtesmaker/-/raw/main/"
 MSE_RAW = (
@@ -101,11 +103,7 @@ PYVTES_LIBRARY_FRAMES: dict[str, str] = {
     "lib_retainer": "Template/Classic Minion/AltRetainerFrame.png",
 }
 
-PYVTES_ICONS: dict[str, str] = {
-    "blood": "Template/Minion/Blood.png",
-    "pool": "Template/Minion/Pool.png",
-    "event": "Template/Minion/Event.png",
-}
+SVG_BADGE_ICONS = ("blood", "pool", "event", "conviction")
 
 IMBUED_FRAMES = ("crypt_imbued", "lib_conviction", "lib_power")
 V5_CREST_CLEANUP_FRAMES = (
@@ -143,17 +141,56 @@ def encode_frame(
     return key, dest.stat().st_size
 
 
-def encode_icon(key: str, url: str, dest: Path) -> tuple[str, int]:
-    from PIL import Image
+def generate_svg_icons(
+    svg_icon_dir: Path = DEFAULT_SVG_ICON_DIR, force: bool = False
+) -> None:
+    """Derive blank cost/special vector badges in `static/svg/icon/` from KRCG SVGs."""
+    svg_icon_dir.mkdir(parents=True, exist_ok=True)
 
-    raw = fetch_bytes(url)
-    im = Image.open(io.BytesIO(raw)).convert("RGBA")
-    bbox = im.getbbox()
-    if bbox:
-        im = im.crop(bbox)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    im.save(dest, format="WEBP", quality=92, method=6)
-    return key, dest.stat().st_size
+    def load_subpaths(name: str) -> tuple[str, list[str]]:
+        txt = (svg_icon_dir / f"{name}.svg").read_text(encoding="utf-8")
+        m = re.search(r'd="([^"]+)"', txt, re.DOTALL)
+        assert m is not None, f"missing path in {name}.svg"
+        d = m.group(1).replace("\n", " ")
+        subs = [s.strip() for s in re.split(r"(?=M)", d) if s.strip()]
+        return d, subs
+
+    _, blood_subs = load_subpaths("blood1")
+    pool_full, pool_subs = load_subpaths("poolcost")
+    event_full, event_subs = load_subpaths("event")
+    _, conv_subs = load_subpaths("conviction")
+
+    outputs = {
+        "blood": (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="249 57 503 906">\n'
+            f'  <path d="{blood_subs[0]}" fill="#a11d20" stroke="#ffffff" stroke-width="36"'
+            ' stroke-linejoin="miter" stroke-miterlimit="6" paint-order="stroke fill" />\n'
+            "</svg>\n"
+        ),
+        "pool": (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="238 -4 525 1010">\n'
+            f'  <path d="{pool_subs[0]}" fill="#ffffff" />\n'
+            f'  <path d="{pool_full}" fill="#0b0a0c" />\n'
+            "</svg>\n"
+        ),
+        "event": (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="219 40 564 916">\n'
+            f'  <path d="{event_subs[0]}" fill="#ffffff" />\n'
+            f'  <path d="{event_full}" fill="#0b0a0c" stroke="#0b0a0c" stroke-width="14"'
+            ' stroke-linejoin="round" />\n'
+            "</svg>\n"
+        ),
+        "conviction": (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 24 957 957">\n'
+            f'  <path d="{conv_subs[0]}" fill="#ffffff" />\n'
+            "</svg>\n"
+        ),
+    }
+    for key, svg in outputs.items():
+        dest = svg_icon_dir / f"{key}-badge.svg"
+        if force or not dest.exists():
+            dest.write_text(svg, encoding="utf-8")
+            print(f"  wrote svg/icon/{key}-badge.svg ({dest.stat().st_size} B)")
 
 
 def generate_imbued_frames(
@@ -161,8 +198,6 @@ def generate_imbued_frames(
 ) -> None:
     import numpy as np
     from PIL import Image
-
-    icon_dir = frame_dir / "icon"
 
     def feather_paste(
         dst: np.ndarray,
@@ -201,7 +236,6 @@ def generate_imbued_frames(
         frame_dir / "crypt_imbued.webp",
         frame_dir / "lib_power.webp",
         frame_dir / "lib_conviction.webp",
-        icon_dir / "conviction.webp",
     ]
     if not force and all(t.exists() for t in targets):
         return
@@ -341,62 +375,41 @@ def generate_imbued_frames(
         )
 
     conv_dest = frame_dir / "lib_conviction.webp"
-    conv_icon_dest = icon_dir / "conviction.webp"
-    if force or not conv_dest.exists() or not conv_icon_dest.exists():
+    if force or not conv_dest.exists():
         conv_s = fetch_stack([c for c in vtes if "Conviction" in c.get("types", [])])
         cmed = np.median(conv_s, axis=0).astype(np.uint8)
         cmax = np.max(conv_s, axis=0).astype(np.uint8)
-        if force or not conv_icon_dest.exists():
-            sb = cmed[78:111, 22:60]
-            lum = 0.30 * sb[:, :, 0] + 0.59 * sb[:, :, 1] + 0.11 * sb[:, :, 2]
-            alpha = np.clip((lum - 155.0) / 75.0 * 255.0, 0, 255).astype(np.uint8)
-            ys, xs = np.where(alpha > 40)
-            y0, y1 = max(0, int(ys.min()) - 2), min(alpha.shape[0], int(ys.max()) + 3)
-            x0, x1 = max(0, int(xs.min()) - 2), min(alpha.shape[1], int(xs.max()) + 3)
-            crop = alpha[y0:y1, x0:x1]
-            side = max(crop.shape[0], crop.shape[1])
-            rgba = np.zeros((side, side, 4), dtype=np.uint8)
-            oy = (side - crop.shape[0]) // 2
-            ox = (side - crop.shape[1]) // 2
-            rgba[:, :, :3] = 255
-            rgba[oy : oy + crop.shape[0], ox : ox + crop.shape[1], 3] = crop
-            icon_dir.mkdir(parents=True, exist_ok=True)
-            Image.fromarray(rgba).resize(
-                (side * 3, side * 3), Image.Resampling.LANCZOS
-            ).save(conv_icon_dest, format="WEBP", quality=92, method=6)
-        if force or not conv_dest.exists():
-            rust = cmed[287:309, 68:338].copy()
-            rust_band = np.concatenate([rust, rust[::-1][:14]], axis=0)
-            feather_paste(cmed, rust_band[:36, :252], 17, 18, fy=4, fx=10)
-            feather_paste(cmed, rust_band[:36, 170:224], 17, 288, fy=4, fx=10)
-            cmarble = cmed[162:250, 16:63].copy()
-            feather_paste(cmed, cmarble[:76], 70, 16, fy=10, fx=0)
-            ctb = cmax[310:464, 76:334].astype(float)
-            for x in range(ctb.shape[1]):
-                top_p = np.percentile(ctb[:45, x], 78, axis=0)
-                mid_p = np.percentile(ctb[45:110, x], 78, axis=0)
-                bot_p = np.percentile(ctb[110:, x], 78, axis=0)
-                for y in range(ctb.shape[0]):
-                    t = y / (ctb.shape[0] - 1)
-                    ctb[y, x] = (
-                        (top_p * (1 - 2 * t) + mid_p * (2 * t))
-                        if t < 0.5
-                        else (mid_p * (2 - 2 * t) + bot_p * (2 * t - 1))
-                    )
-            cmed[310:464, 76:334] = np.clip(ctb, 0, 255).astype(np.uint8)
-            for y in range(465, 483):
-                t = (y - 465) / 18.0
-                cmed[y, 64:342] = np.clip(
-                    cmed[463, 64:342] * (0.45 * (1 - t) + 0.15 * t), 0, 255
-                ).astype(np.uint8)
-            finalize(cmed, "lib_event.webp").save(
-                conv_dest, format="WEBP", quality=86, method=6
-            )
+        rust = cmed[287:309, 68:338].copy()
+        rust_band = np.concatenate([rust, rust[::-1][:14]], axis=0)
+        feather_paste(cmed, rust_band[:36, :252], 17, 18, fy=4, fx=10)
+        feather_paste(cmed, rust_band[:36, 170:224], 17, 288, fy=4, fx=10)
+        cmarble = cmed[162:250, 16:63].copy()
+        feather_paste(cmed, cmarble[:76], 70, 16, fy=10, fx=0)
+        ctb = cmax[310:464, 76:334].astype(float)
+        for x in range(ctb.shape[1]):
+            top_p = np.percentile(ctb[:45, x], 78, axis=0)
+            mid_p = np.percentile(ctb[45:110, x], 78, axis=0)
+            bot_p = np.percentile(ctb[110:, x], 78, axis=0)
+            for y in range(ctb.shape[0]):
+                t = y / (ctb.shape[0] - 1)
+                ctb[y, x] = (
+                    (top_p * (1 - 2 * t) + mid_p * (2 * t))
+                    if t < 0.5
+                    else (mid_p * (2 - 2 * t) + bot_p * (2 * t - 1))
+                )
+        cmed[310:464, 76:334] = np.clip(ctb, 0, 255).astype(np.uint8)
+        for y in range(465, 483):
+            t = (y - 465) / 18.0
+            cmed[y, 64:342] = np.clip(
+                cmed[463, 64:342] * (0.45 * (1 - t) + 0.15 * t), 0, 255
+            ).astype(np.uint8)
+        finalize(cmed, "lib_event.webp").save(
+            conv_dest, format="WEBP", quality=86, method=6
+        )
 
 
 def generate_frames(frame_dir: Path, force: bool = False) -> None:
-    icon_dir = frame_dir / "icon"
-    jobs: list[tuple[str, str, Path, tuple[int, int, int, int] | None, str]] = []
+    jobs: list[tuple[str, str, Path, tuple[int, int, int, int] | None]] = []
 
     for key, rel in PYVTES_CRYPT_FRAMES.items():
         dest = frame_dir / f"{key}.webp"
@@ -407,7 +420,6 @@ def generate_frames(frame_dir: Path, force: bool = False) -> None:
                     PYVTES_RAW + urllib.parse.quote(rel, safe="/"),
                     dest,
                     None,
-                    "frame",
                 )
             )
 
@@ -420,7 +432,6 @@ def generate_frames(frame_dir: Path, force: bool = False) -> None:
                     MSE_RAW + urllib.parse.quote(rel, safe="/"),
                     dest,
                     MSE_CROP_BOX,
-                    "frame",
                 )
             )
 
@@ -433,20 +444,6 @@ def generate_frames(frame_dir: Path, force: bool = False) -> None:
                     PYVTES_RAW + urllib.parse.quote(rel, safe="/"),
                     dest,
                     None,
-                    "frame",
-                )
-            )
-
-    for key, rel in PYVTES_ICONS.items():
-        dest = icon_dir / f"{key}.webp"
-        if force or not dest.exists():
-            jobs.append(
-                (
-                    key,
-                    PYVTES_RAW + urllib.parse.quote(rel, safe="/"),
-                    dest,
-                    None,
-                    "icon",
                 )
             )
 
@@ -454,10 +451,8 @@ def generate_frames(frame_dir: Path, force: bool = False) -> None:
     if jobs:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             futs = [
-                pool.submit(encode_icon, key, url, dest)
-                if kind == "icon"
-                else pool.submit(encode_frame, key, url, dest, crop)
-                for key, url, dest, crop, kind in jobs
+                pool.submit(encode_frame, key, url, dest, crop)
+                for key, url, dest, crop in jobs
             ]
             for fut in concurrent.futures.as_completed(futs):
                 key, size = fut.result()
@@ -465,9 +460,10 @@ def generate_frames(frame_dir: Path, force: bool = False) -> None:
                 print(f"  wrote {key}.webp ({size / 1024:.1f} KB)")
 
     generate_imbued_frames(frame_dir, force=force, written_keys=written_keys)
+    generate_svg_icons(DEFAULT_SVG_ICON_DIR, force=force)
 
 
-def check_frames(frame_dir: Path) -> int:
+def check_frames(frame_dir: Path, svg_icon_dir: Path = DEFAULT_SVG_ICON_DIR) -> int:
     missing: list[str] = []
     all_frames = (
         list(PYVTES_CRYPT_FRAMES)
@@ -478,16 +474,16 @@ def check_frames(frame_dir: Path) -> int:
     for key in all_frames:
         if not (frame_dir / f"{key}.webp").is_file():
             missing.append(f"{key}.webp")
-    for key in [*PYVTES_ICONS, "conviction"]:
-        if not (frame_dir / "icon" / f"{key}.webp").is_file():
-            missing.append(f"icon/{key}.webp")
+    for key in SVG_BADGE_ICONS:
+        if not (svg_icon_dir / f"{key}-badge.svg").is_file():
+            missing.append(f"svg/icon/{key}-badge.svg")
     if missing:
         print(
             f"Missing {len(missing)} assets: {', '.join(missing[:10])}", file=sys.stderr
         )
         return 1
     print(
-        f"OK: all {len(all_frames) + len(PYVTES_ICONS) + 1} frame/icon WebP assets present."
+        f"OK: all {len(all_frames)} WebP frames and {len(SVG_BADGE_ICONS)} SVG badges present."
     )
     return 0
 

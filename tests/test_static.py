@@ -363,10 +363,16 @@ def test_frame_manifest():
         with Image.open(frame_dir / f"{key}.webp") as im:
             assert im.size == tuple(manifest["frame_size"]), key
 
+    assert not (frame_dir / "icon").exists()
+    static_dir = pathlib.Path("static")
     expected_icons = set(manifest["icons"].values())
-    committed_icons = {f"icon/{p.name}" for p in (frame_dir / "icon").glob("*.webp")}
-    assert expected_icons == committed_icons
-    assert len(committed_icons) == 4
+    assert len(expected_icons) == 4
+    for rel in sorted(expected_icons):
+        assert rel.startswith("/svg/icon/") and rel.endswith("-badge.svg"), rel
+        svg_path = static_dir / rel.lstrip("/")
+        assert svg_path.is_file(), rel
+        svg = svg_path.read_text(encoding="utf-8")
+        assert "<svg " in svg and "viewBox=" in svg and "<path " in svg
 
     fonts_css = pathlib.Path("static/web/vtes-card-fonts.css").read_text(
         encoding="utf-8"

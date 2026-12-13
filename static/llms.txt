@@ -42,9 +42,11 @@ and `/webp_wb/` with identical sub-paths:
 - `disc/inf/<trigram>.svg` — inferior disciplines, Imbued virtues, and `flight.svg`.
 - `disc/sup/<trigram>.svg` — superior disciplines.
 - `path/<slug>.svg` — V5 Paths (`caine`, `cathari`, `death`, `power`).
-- `icon/<name>.svg` — card types and symbols (`action`, `modifier`, `ally`,
-  `combat`, `conviction`, `equipment`, `event`, `master`, `political`, `power`,
-  `reaction`, `reflex`, `retainer`, `adv`, `burn`, `directed`, `merged`).
+- `icon/<name>.svg` — card types, symbols, and blank card-face badges (`action`,
+  `modifier`, `ally`, `combat`, `conviction`, `equipment`, `event`, `master`,
+  `political`, `power`, `reaction`, `reflex`, `retainer`, `adv`, `burn`,
+  `directed`, `merged`, `blood-badge`, `pool-badge`, `event-badge`,
+  `conviction-badge`).
 
 Existing `/svg/` files keep their historical viewBox (`-10 0 1010 1000`); see
 `/frame/manifest.json` (`svg_viewbox_overrides`) for tightened crop boxes.
@@ -62,8 +64,6 @@ in DOM, Canvas, WebGL, or offline scripts:
 - https://static.krcg.org/frame/<key>.webp — 65 edge-to-edge `692x990`
   transparent-window WebP card frames (15 V5 crypt, 26 legacy crypt/bloodline
   with baked crests, 21 library single/twin-type, 3 Imbued/Conviction/Power).
-- https://static.krcg.org/frame/icon/{blood,pool,event,conviction}.webp — 4 blank
-  V5 cost and special-type badges.
 - https://static.krcg.org/art/<slug>.webp — build-generated cropped card artwork
   (`quality=82` WebP) matching every `/card/<slug>.jpg` slug and symlink. Derive
   from `card.url` in `vtes.json` by replacing `/card/` with `/art/` and `.jpg`
