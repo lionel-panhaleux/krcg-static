@@ -74,7 +74,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 1.4em;
-            align-items: flex-end;
+            align-items: flex-start;
             justify-content: center;
         }
 
@@ -93,13 +93,19 @@
             max-width: 244px;
         }
 
+        .demo-caption code {
+            background: #282429;
+            color: #e2dbd0;
+        }
+
         .demo-blood-badge {
             position: absolute;
             right: 4%;
             top: 11%;
             min-width: 28px;
             height: 28px;
-            padding: 0 5px;
+            padding: 0 6px;
+            box-sizing: border-box;
             border-radius: 999px;
             background: radial-gradient(circle at 35% 30%, #cf2a38, #a81c28 68%, #640c14);
             border: 1.5px solid #16090a;
@@ -108,6 +114,7 @@
             font-family: 'Poppins', system-ui, sans-serif;
             font-weight: 800;
             font-size: 14px;
+            line-height: 1;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -115,18 +122,21 @@
 
         .demo-errata-tag {
             position: absolute;
-            left: 50%;
-            top: 10%;
+            left: 57%;
+            top: 10.5%;
             transform: translateX(-50%);
             padding: 2px 8px;
             border-radius: 999px;
-            background: rgba(55, 102, 125, 0.94);
+            background: rgba(34, 78, 102, 0.94);
             border: 1px solid #96c7df;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
             color: #fff;
-            font-family: system-ui, sans-serif;
-            font-size: 11px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 9.5px;
             font-weight: 700;
+            line-height: 1.3;
             letter-spacing: 0.06em;
+            white-space: nowrap;
         }
 
         table.props-table {

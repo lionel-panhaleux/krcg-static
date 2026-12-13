@@ -5445,7 +5445,7 @@ ls(
 var Uu = /* @__PURE__ */ G('<div class="vtes-slot-overlay svelte-fn8rv7"><!></div>');
 const Pu = {
   hash: "svelte-fn8rv7",
-  code: ":host {display:inline-block;line-height:0;}.vtes-slot-overlay.svelte-fn8rv7 {position:absolute;inset:0;z-index:5;pointer-events:none;}.vtes-slot-overlay.svelte-fn8rv7 ::slotted(*) {pointer-events:auto;}"
+  code: ":host {display:inline-flex;vertical-align:top;}.vtes-slot-overlay.svelte-fn8rv7 {position:absolute;inset:0;z-index:5;pointer-events:none;}.vtes-slot-overlay.svelte-fn8rv7 ::slotted(*) {pointer-events:auto;}"
 };
 function qu(e, t) {
   Hr(t, !0), ss(e, Pu);
